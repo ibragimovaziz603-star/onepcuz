@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Map</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#0b0f17;font-family:-apple-system,"Segoe UI",Roboto,sans-serif}
+  #map{position:absolute;inset:0 0 76px 0}
+  #bar{position:absolute;left:0;right:0;bottom:0;height:76px;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#151b27;box-sizing:border-box}
+  #hint{flex:1;color:#8b97ab;font-size:13px}
+  #ok{background:#22c55e;color:#fff;border:none;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:700;opacity:.4}
+  #ok.on{opacity:1}
+  #gps{position:absolute;right:12px;top:12px;z-index:1000;background:#fff;border:none;border-radius:10px;width:44px;height:44px;font-size:22px}
+</style>
+</head>
+<body>
+<div id="map"></div><button id="gps">🎯</button>
+<div id="bar"><div id="hint">Xaritani bosib joyni belgilang</div><button id="ok" disabled>Tasdiqlash</button></div>
+<script>
+const tg = window.Telegram?.WebApp; if (tg) { tg.ready(); tg.expand(); }
+const ok = document.getElementById('ok');
+const map = L.map('map').setView([41.311, 69.279], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
+let marker = null, pos = null;
+function setPos(lat, lon) {
+  pos = {lat, lon};
+  if (marker) marker.setLatLng([lat, lon]); else marker = L.marker([lat, lon]).addTo(map);
+  ok.disabled = false; ok.classList.add('on');
+}
+map.on('click', e => setPos(e.latlng.lat, e.latlng.lng));
+document.getElementById('gps').onclick = () => navigator.geolocation?.getCurrentPosition(p => {
+  map.setView([p.coords.latitude, p.coords.longitude], 16); setPos(p.coords.latitude, p.coords.longitude);
+}, () => {});
+ok.onclick = () => { if (pos) tg.sendData(JSON.stringify({lat: +pos.lat.toFixed(6), lon: +pos.lon.toFixed(6)})); };
+</script>
+</body>
+</html>
